@@ -7,14 +7,14 @@
     never runs here); this keeps a markup that got past their validator from reaching the network. Frames stay open
     (mini apps, games, payment forms, embeds), and so do scripts and connections. -->
     <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'self'">
-    <title>OwpenGram Web</title>
+    <title>OwpenGram</title>
     <meta name="description" content="OwpenGram is a self-hosted messaging app.">
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,shrink-to-fit=no,viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-title" content="OwpenGram Web">
+    <meta name="mobile-web-app-title" content="OwpenGram">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="OwpenGram Web">
-    <meta name="application-name" content="OwpenGram Web">
+    <meta name="apple-mobile-web-app-title" content="OwpenGram">
+    <meta name="application-name" content="OwpenGram">
     <meta name="msapplication-TileColor" content="#2563eb">
     <meta name="msapplication-TileImage" content="assets/img/mstile-144x144.png?v=owpg1">
     <meta name="msapplication-config" content="browserconfig.xml?v=owpg1">
@@ -23,12 +23,12 @@
     <meta name="google" content="notranslate">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="OwpenGram Web">
+    <meta property="og:title" content="OwpenGram">
     <meta property="og:description" content="OwpenGram is a self-hosted messaging app.">
     <meta property="og:image" content="assets/img/android-chrome-192x192.png?v=owpg1">
 
     <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:title" content="OwpenGram Web">
+    <meta property="twitter:title" content="OwpenGram">
     <meta property="twitter:description" content="OwpenGram is a self-hosted messaging app.">
     <meta property="twitter:image" content="assets/img/android-chrome-192x192.png?v=owpg1">
 
@@ -38,7 +38,11 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/img/android-chrome-192x192.png?v=owpg1">
     <link rel="alternate icon" href="assets/img/favicon.ico?v=owpg1" type="image/x-icon">
 
-    <link rel="manifest" id="manifest">
+    <link rel="manifest" id="manifest" href="/site.webmanifest">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+      #owpg-telegram-entry{display:none}body.has-auth-pages:has(#page-chats[style*="display: none"]) #owpg-telegram-entry{display:block;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:10;padding:10px 18px;max-width:calc(100% - 32px);box-sizing:border-box;border-radius:24px;background:var(--surface-color,#fff);color:var(--primary-color,#2481cc);text-decoration:none;font:500 14px system-ui,sans-serif;text-align:center;box-shadow:0 2px 12px #0002}
+    </style>
     <script type="module" crossorigin src="./index-CUxn8QDV.js"></script>
     <link rel="modulepreload" crossorigin href="./rolldown-runtime-CdcDxHOQ.js">
     <link rel="modulepreload" crossorigin href="./userAgent-DwpHoeOS.js">
@@ -250,5 +254,6 @@
       </div>
     </div>
     <div id="stories-viewer"></div>
+    <a id="owpg-telegram-entry" href="/auth/telegram">Telegram orqali tasdiqlash</a>
   </body>
 </html>
