@@ -31,6 +31,7 @@ import (
 const (
 	telegramIssuer = "https://oauth.telegram.org"
 	telegramCookie = "__Host-owpg-telegram"
+	messengerPreferenceCookie = "__Host-owpg-open-messenger"
 	telegramTTL = 5 * time.Minute
 )
 
@@ -94,6 +95,31 @@ func (b *TelegramBridge) cleanup(now time.Time) {
 func (b *TelegramBridge) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		switch r.URL.Path {
+		case "/":
+			// Navigation preference only: this cookie never authorizes an MTProto session.
+			// Do not redirect health probes or subresource requests.
+			if r.Method == http.MethodGet && (r.Header.Get("Sec-Fetch-Mode") == "" || r.Header.Get("Sec-Fetch-Mode") == "navigate") {
+				if r.URL.Query().Get("open") == "messenger" {
+					http.SetCookie(w,&http.Cookie{Name:messengerPreferenceCookie,Value:"1",Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteLaxMode,MaxAge:30*24*60*60})
+					w.Header().Set("Cache-Control","no-store, private")
+					http.Redirect(w,r,"/",http.StatusSeeOther)
+					return
+				}
+				pref,err:=r.Cookie(messengerPreferenceCookie)
+				if err!=nil || pref.Value!="1" {
+					b.mu.Lock()
+					b.cleanup(time.Now())
+					session:=b.sessions[tgToken(r)]
+					verified:=session!=nil && session.phone!=""
+					b.mu.Unlock()
+					if !verified {
+						w.Header().Set("Cache-Control","no-store, private")
+						http.Redirect(w,r,"/auth/start",http.StatusSeeOther)
+						return
+					}
+				}
+			}
+			next.ServeHTTP(w,r)
 		case "/auth/telegram","/auth/start","/auth/callback","/auth/logout":
 			b.serve(w,r)
 		default: next.ServeHTTP(w,r)
@@ -106,10 +132,10 @@ var tgPage = template.Must(template.New("telegram-verify").Parse(
 	<h1>OwpenGram</h1>{{if .Error}}<p>{{.Error}}</p>{{end}}
 	{{if .Phone}}<p>Telegram orqali tasdiqlangan telefon raqamingiz: <strong>{{.Phone}}</strong>.</p>
 	<p>OwpenGram’ni yangi varaqda oching, shu raqamni kiriting va kod so‘rang. Keyin ushbu sahifaga qayting.</p>
-	<a href="/" target="_blank" rel="noopener noreferrer">Messenjerni ochish</a>
+	<a href="/?open=messenger" target="_blank" rel="noopener noreferrer">Messenjerni ochish</a>
 	{{if .Code}}<p>OwpenGram bir martalik kodi:</p><div class="code">{{.Code}}</div><small>Bu kod faqat OwpenGram uchun. Uni hech kimga yubormang.</small>{{else}}<p>Hozircha kod yo‘q. Messenjerda kod so‘raganingizdan keyin sahifani yangilang.</p>{{end}}
 	<a class="secondary" href="/auth/telegram">Kodni tekshirish</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
-	{{else if .Authorization}}<p>Telegram’ning rasmiy autentifikatsiya sahifasiga o‘ting. Telefon raqamingizni ulashishga rozilik bering.</p><form method="get" action="https://oauth.telegram.org/auth">{{range $key, $values := .Authorization}}{{range $values}}<input type="hidden" name="{{$key}}" value="{{.}}">{{end}}{{end}}<button type="submit">Telegram rasmiy sahifasiga o‘tish</button></form><small>Qaytish manzili: {{.RedirectURI}}</small><a class="secondary" href="/auth/telegram">Orqaga</a>{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><a class="secondary" href="/">Messenjerni ochish</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
+	{{else if .Authorization}}<p>Telegram’ning rasmiy autentifikatsiya sahifasiga o‘ting. Telefon raqamingizni ulashishga rozilik bering.</p><form method="get" action="https://oauth.telegram.org/auth">{{range $key, $values := .Authorization}}{{range $values}}<input type="hidden" name="{{$key}}" value="{{.}}">{{end}}{{end}}<button type="submit">Telegram rasmiy sahifasiga o‘tish</button></form><small>Qaytish manzili: {{.RedirectURI}}</small><a class="secondary" href="/auth/telegram">Orqaga</a>{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><a class="secondary" href="/auth/start?form=1">Muqobil tasdiqlash usuli</a><a class="secondary" href="/?open=messenger">Messenjerni ochish</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
 	</main></body></html>`))
 type tgPageData struct { Phone, Code, Error string; Authorization url.Values; RedirectURI string }
 func tgRender(w http.ResponseWriter, data tgPageData) {
@@ -157,8 +183,14 @@ func (b *TelegramBridge) start(w http.ResponseWriter,r *http.Request) {
 	tgCookie(w,token,int(telegramTTL.Seconds()))
 	hash:=sha256.Sum256([]byte(verifier))
 	q:=url.Values{"client_id":{b.id},"redirect_uri":{b.origin+"/auth/callback"},"response_type":{"code"},"scope":{"openid profile phone"},"state":{state},"nonce":{nonce},"code_challenge":{base64.RawURLEncoding.EncodeToString(hash[:])},"code_challenge_method":{"S256"}}
-	log.Print("telegram_oidc stage=authorization_form_ready callback="+b.origin+"/auth/callback")
-	tgRender(w,tgPageData{Authorization:q,RedirectURI:q.Get("redirect_uri")})
+	if r.URL.Query().Get("form")=="1" {
+		log.Print("telegram_oidc stage=authorization_form_ready")
+		tgRender(w,tgPageData{Authorization:q,RedirectURI:q.Get("redirect_uri")})
+		return
+	}
+	log.Print("telegram_oidc stage=authorization_redirect")
+	location:=telegramIssuer+"/auth?"+q.Encode()
+	http.Redirect(w,r,location,http.StatusSeeOther)
 }
 func (b *TelegramBridge) callback(w http.ResponseWriter,r *http.Request) {
 	token:=tgToken(r)
