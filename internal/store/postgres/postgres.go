@@ -179,6 +179,43 @@ func MigrateAndStatus(dsn string) (MigrationStatus, error) {
 	if err != nil {
 		return MigrationStatus{}, err
 	}
+	// A failed first migration on the dedicated, empty Render staging DB
+	// can leave only the migration marker behind (DDL rolls back atomically).
+	// Never repair a dirty marker on a populated DB or on any other database.
+	if status.Dirty && status.Version == 1 {
+		var safe bool
+		err := lockConn.QueryRow(ctx, `
+SELECT current_database() = 'owpengram_staging'
+AND NOT EXISTS (
+  SELECT 1 FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r','p','v','m','S','f')
+    AND c.relname <> 'schema_migrations'
+)
+AND NOT EXISTS (
+  SELECT 1 FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_depend d
+      WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid
+        AND d.deptype = 'e'
+    )
+)`).Scan(&safe)
+		if err != nil {
+			return MigrationStatus{}, fmt.Errorf("check empty staging schema: %w", err)
+		}
+		if safe {
+			if err := m.Force(-1); err != nil {
+				return MigrationStatus{}, fmt.Errorf("clear failed initial staging migration marker: %w", err)
+			}
+			status, err = migrationStatus(m)
+			if err != nil {
+				return MigrationStatus{}, err
+			}
+		}
+	}
 	if status.Dirty {
 		return MigrationStatus{}, fmt.Errorf("migrate version %d is dirty", status.Version)
 	}
