@@ -687,6 +687,7 @@ func (s *Service) createPhoneCode(ctx context.Context, phone string, existingUse
 	if s.phoneCodeSender != nil {
 		request := otpdelivery.Request{
 			DeliveryID: deliveryID,
+			LoginChallenge: hash,
 			Purpose:    otpdelivery.PurposeLoginSMS,
 			Channel:    otpdelivery.ChannelSMS,
 			Recipient:  phone,

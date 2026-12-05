@@ -43,7 +43,8 @@
     <style>
       #owpg-telegram-entry{display:none}body.has-auth-pages:has(#page-chats[style*="display: none"]) #owpg-telegram-entry{display:block;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:10;padding:10px 18px;max-width:calc(100% - 32px);box-sizing:border-box;border-radius:24px;background:var(--surface-color,#fff);color:var(--primary-color,#2481cc);text-decoration:none;font:500 14px system-ui,sans-serif;text-align:center;box-shadow:0 2px 12px #0002}
     </style>
-    <script type="module" crossorigin src="./index-CUxn8QDV.js"></script>
+    <script type="importmap">{"imports":{"/index-CUxn8QDV.js":"/index-owpg-handoff-v2.js"}}</script>
+    <script type="module" crossorigin src="/index-owpg-handoff-v2.js"></script>
     <link rel="modulepreload" crossorigin href="./rolldown-runtime-CdcDxHOQ.js">
     <link rel="modulepreload" crossorigin href="./userAgent-DwpHoeOS.js">
     <link rel="modulepreload" crossorigin href="./app-C0Ra2ymS.js">
@@ -254,6 +255,6 @@
       </div>
     </div>
     <div id="stories-viewer"></div>
-    <a id="owpg-telegram-entry" href="/auth/telegram">Telegram orqali tasdiqlash</a>
+    <a id="owpg-telegram-entry" href="/auth/start">Telegram orqali tasdiqlash</a>
   </body>
 </html>

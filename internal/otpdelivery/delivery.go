@@ -35,6 +35,8 @@ const (
 
 type Request struct {
 	DeliveryID string
+	// LoginChallenge binds an internal delivery to the exact local login hash.
+	LoginChallenge string `json:"-"`
 	Purpose    Purpose
 	Channel    Channel
 	Recipient  string

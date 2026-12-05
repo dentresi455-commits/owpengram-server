@@ -37,7 +37,7 @@ const (
 
 type telegramSession struct {
 	state, verifier, nonce string
-	phone, code, deliveryID string
+	phone, code, deliveryID, loginChallenge string
 	expires, codeExpires time.Time
 }
 
@@ -120,6 +120,8 @@ func (b *TelegramBridge) Wrap(next http.Handler) http.Handler {
 				}
 			}
 			next.ServeHTTP(w,r)
+		case "/auth/verified","/auth/code":
+			b.verifiedHandoff(w,r)
 		case "/auth/telegram","/auth/start","/auth/callback","/auth/logout":
 			b.serve(w,r)
 		default: next.ServeHTTP(w,r)
@@ -130,11 +132,7 @@ var tgPage = template.Must(template.New("telegram-verify").Parse(
 	`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OwpenGram</title><meta name="application-name" content="OwpenGram"><meta name="theme-color" content="#ffffff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OwpenGram"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/site_apple.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/assets/img/owpengram-modern-180.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/owpengram-modern-192.png"><style>
 	body{margin:0;background:#f2f6fa;color:#17212b;font:16px system-ui,sans-serif;display:grid;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);place-items:center}main{box-sizing:border-box;background:white;border-radius:22px;max-width:440px;width:calc(100% - 32px);padding:28px;box-shadow:0 4px 30px #1b2c4412}h1{font-size:24px}p{line-height:1.55}a,button{display:block;box-sizing:border-box;text-align:center;text-decoration:none;background:#2481cc;color:#fff;padding:13px;border:0;border-radius:12px;margin:14px 0;width:100%;font:inherit}a.secondary,button.secondary{background:#eef3f8;color:#2481cc}.code{font:700 32px monospace;letter-spacing:5px;text-align:center;background:#eef3f8;padding:16px;border-radius:12px}small{color:#64748b;line-height:1.5;display:block} </style></head><body><main>
 	<h1>OwpenGram</h1>{{if .Error}}<p>{{.Error}}</p>{{end}}
-	{{if .Phone}}<p>Telegram orqali tasdiqlangan telefon raqamingiz: <strong>{{.Phone}}</strong>.</p>
-	<p>OwpenGram’ni yangi varaqda oching, shu raqamni kiriting va kod so‘rang. Keyin ushbu sahifaga qayting.</p>
-	<a href="/?open=messenger" target="_blank" rel="noopener noreferrer">Messenjerni ochish</a>
-	{{if .Code}}<p>OwpenGram bir martalik kodi:</p><div class="code">{{.Code}}</div><small>Bu kod faqat OwpenGram uchun. Uni hech kimga yubormang.</small>{{else}}<p>Hozircha kod yo‘q. Messenjerda kod so‘raganingizdan keyin sahifani yangilang.</p>{{end}}
-	<a class="secondary" href="/auth/telegram">Kodni tekshirish</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
+	{{if .Phone}}<p>Telegram orqali raqamingiz tasdiqlandi. OwpenGram messenjerida xavfsiz kirish davom etadi.</p><a href="/?open=messenger">Messenjerga qaytish</a><a class="secondary" href="/auth/start">Qayta tasdiqlash</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
 	{{else if .Authorization}}<p>Telegram’ning rasmiy autentifikatsiya sahifasiga o‘ting. Telefon raqamingizni ulashishga rozilik bering.</p><form method="get" action="https://oauth.telegram.org/auth">{{range $key, $values := .Authorization}}{{range $values}}<input type="hidden" name="{{$key}}" value="{{.}}">{{end}}{{end}}<button type="submit">Telegram rasmiy sahifasiga o‘tish</button></form><small>Qaytish manzili: {{.RedirectURI}}</small><a class="secondary" href="/auth/telegram">Orqaga</a>{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><a class="secondary" href="/auth/start?form=1">Muqobil tasdiqlash usuli</a><a class="secondary" href="/?open=messenger">Messenjerni ochish</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
 	</main></body></html>`))
 type tgPageData struct { Phone, Code, Error string; Authorization url.Values; RedirectURI string }
@@ -164,7 +162,7 @@ func (b *TelegramBridge) serve(w http.ResponseWriter,r *http.Request) {
 		data:=tgPageData{}
 		if s:=b.sessions[tgToken(r)]; s!=nil && s.phone!="" {
 			data.Phone=s.phone
-			if s.codeExpires.After(now){data.Code=s.code}
+			// Login codes are released only through the challenge-bound handoff.
 		}
 		b.mu.Unlock()
 		tgRender(w,data)
@@ -211,7 +209,9 @@ func (b *TelegramBridge) callback(w http.ResponseWriter,r *http.Request) {
 	b.sessions[newToken]=&telegramSession{phone:phone,expires:time.Now().Add(telegramTTL)}
 	b.mu.Unlock()
 	tgCookie(w,newToken,int(telegramTTL.Seconds()))
-	http.Redirect(w,r,"/auth/telegram",http.StatusSeeOther)
+	http.SetCookie(w,&http.Cookie{Name:messengerPreferenceCookie,Value:"1",Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteLaxMode,MaxAge:30*24*60*60})
+	log.Print("telegram_oidc stage=verified_handoff")
+	http.Redirect(w,r,"/?owpg_verified=1",http.StatusSeeOther)
 }
 func (b *TelegramBridge) exchange(ctx context.Context,code,verifier,nonce string)(string,error) {
 	form:=url.Values{"grant_type":{"authorization_code"},"code":{code},"redirect_uri":{b.origin+"/auth/callback"},"client_id":{b.id},"code_verifier":{verifier}}
@@ -282,7 +282,7 @@ func (b *TelegramBridge) verify(ctx context.Context,token,nonce string)(string,e
 func (b *TelegramBridge) Deliver(_ context.Context,r otpdelivery.Request)(otpdelivery.Result,error) {
 	now:=time.Now()
 	reject:=&otpdelivery.RejectedError{StatusCode:403,Code:"TELEGRAM_VERIFICATION_REQUIRED"}
-	if r.Validate(now)!=nil||r.Channel!=otpdelivery.ChannelSMS||r.Purpose!=otpdelivery.PurposeLoginSMS{return otpdelivery.Result{},reject}
+	if r.Validate(now)!=nil||r.Channel!=otpdelivery.ChannelSMS||r.Purpose!=otpdelivery.PurposeLoginSMS||r.LoginChallenge==""{return otpdelivery.Result{},reject}
 	phone:=domain.NormalizePhone(r.Recipient)
 	if phone==""{return otpdelivery.Result{},reject}
 	b.mu.Lock();defer b.mu.Unlock()
@@ -290,10 +290,54 @@ func (b *TelegramBridge) Deliver(_ context.Context,r otpdelivery.Request)(otpdel
 	for _,s:=range b.sessions {
 		if s.phone!=phone{continue}
 		if s.deliveryID!=r.DeliveryID {
-			s.code=r.Code;s.deliveryID=r.DeliveryID;s.codeExpires=r.ExpiresAt
+			s.code=r.Code;s.deliveryID=r.DeliveryID;s.loginChallenge=r.LoginChallenge;s.codeExpires=r.ExpiresAt
 			if s.codeExpires.After(s.expires){s.codeExpires=s.expires}
 		}
 		return otpdelivery.Result{ProviderMessageID:r.DeliveryID},nil
 	}
 	return otpdelivery.Result{},reject
+}
+
+
+// verifiedHandoff never returns a Telegram token. The only code it can
+// release belongs to OwpenGram's own pending login challenge, and only to
+// the HTTPS browser session whose phone was verified by Telegram OIDC.
+func (b *TelegramBridge) verifiedHandoff(w http.ResponseWriter,r *http.Request) {
+ w.Header().Set("Cache-Control","no-store, private")
+ w.Header().Set("Pragma","no-cache")
+ w.Header().Set("Content-Type","application/json; charset=utf-8")
+ w.Header().Set("X-Content-Type-Options","nosniff")
+ w.Header().Set("Referrer-Policy","no-referrer")
+ if r.Method!=http.MethodPost || r.Header.Get("Origin")!=b.origin || r.Header.Get("X-OwpenGram-Login")!="1" {
+  w.WriteHeader(http.StatusForbidden)
+  return
+ }
+ var input struct { Challenge string `json:"challenge"`; Phone string `json:"phone"` }
+ if r.URL.Path=="/auth/code" {
+  if err:=json.NewDecoder(http.MaxBytesReader(w,r.Body,2048)).Decode(&input);err!=nil||len(input.Challenge)==0||len(input.Challenge)>256 {
+   w.WriteHeader(http.StatusBadRequest);return
+  }
+ }
+ b.mu.Lock()
+ defer b.mu.Unlock()
+ now:=time.Now()
+ b.cleanup(now)
+ s:=b.sessions[tgToken(r)]
+ if s==nil || s.phone=="" {
+  w.WriteHeader(http.StatusUnauthorized)
+  return
+ }
+ if r.URL.Path=="/auth/verified" {
+  _=json.NewEncoder(w).Encode(map[string]string{"phone":s.phone})
+  return
+ }
+ if domain.NormalizePhone(input.Phone)!=s.phone || !tgEqual(s.loginChallenge,input.Challenge) || s.code=="" || !s.codeExpires.After(now) {
+  w.WriteHeader(http.StatusConflict)
+  return
+ }
+ code:=s.code
+ s.code=""
+ s.loginChallenge=""
+ _=json.NewEncoder(w).Encode(map[string]string{"code":code})
+ log.Print("telegram_oidc stage=owpengram_challenge_delivered")
 }
