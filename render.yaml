@@ -1,0 +1,73 @@
+# OwpenGram WEB-only staging. Do not store real user data here.
+# Render Free storage is ephemeral, and the free database expires after 30 days.
+# Account sign-in remains disabled in practice until a real OTP webhook is configured.
+services:
+  - type: web
+    name: owpengram-staging
+    runtime: go
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: mkdir -p bin && go build -p 2 -o bin/owpengram-server ./cmd/telesrv
+    startCommand: export TELESRV_PUBLIC_BASE_URL="$RENDER_EXTERNAL_URL" TELESRV_PUBLIC_WEB_BASE_URL="$RENDER_EXTERNAL_URL" TELESRV_WEBSOCKET_ALLOWED_ORIGINS="$RENDER_EXTERNAL_URL"; exec ./bin/owpengram-server
+    envVars:
+      - key: TELESRV_LISTEN
+        value: "0.0.0.0:10000"
+      - key: TELESRV_DEFAULT_COUNTRY_CODE
+        value: "UZ"
+      - key: TELESRV_POSTGRES_MODE
+        value: "external"
+      - key: TELESRV_POSTGRES_DSN
+        fromDatabase:
+          name: owpengram-staging-db
+          property: connectionString
+      - key: TELESRV_POSTGRES_MIN_CONNS
+        value: "1"
+      - key: TELESRV_POSTGRES_MAX_CONNS
+        value: "5"
+      - key: TELESRV_WEBSOCKET_ENABLE
+        value: "true"
+      - key: TELESRV_WEB_CLIENT_ENABLE
+        value: "true"
+      - key: TELESRV_PHONE_CODE_DELIVERY_PROVIDER
+        value: "webhook"
+      - key: TELESRV_OTP_WEBHOOK_URL
+        value: "http://127.0.0.1:1/otp"
+      - key: TELESRV_OTP_WEBHOOK_SECRET
+        generateValue: true
+      - key: TELESRV_EMAIL_SIGNUP_ENABLE
+        value: "false"
+      - key: TELESRV_LOGIN_EMAIL_ENABLE
+        value: "false"
+      - key: TELESRV_TELEGRAM_LOGIN_ENABLE
+        value: "false"
+      - key: TELESRV_ADMIN_API_ADDR
+        value: ""
+      - key: TELESRV_DEBUG_ADDR
+        value: "127.0.0.1:6060"
+      - key: TELESRV_TURN_ENABLE
+        value: "false"
+      - key: TELESRV_SFU_ENABLE
+        value: "false"
+      - key: TELESRV_LIVESTREAM_ENABLE
+        value: "false"
+      - key: TELESRV_AI_ENABLED
+        value: "false"
+      - key: TELESRV_TRANSLATION_ENABLED
+        value: "false"
+      - key: TELESRV_MTPROTO_MAX_CONNECTIONS
+        value: "100"
+      - key: TELESRV_MTPROTO_MAX_CONNECTIONS_PER_IP
+        value: "10"
+      - key: TELESRV_MTPROTO_MAX_CONCURRENT_HANDSHAKES
+        value: "8"
+      - key: TELESRV_MTPROTO_RPC_GLOBAL_WORKERS
+        value: "8"
+      - key: GOMEMLIMIT
+        value: "350MiB"
+databases:
+  - name: owpengram-staging-db
+    databaseName: owpengram_staging
+    plan: free
+    region: frankfurt
+    ipAllowList: []
