@@ -40,6 +40,8 @@ type telegramSession struct {
 	phone, code, deliveryID, loginChallenge string
 	expires, codeExpires time.Time
 	handoffUsed bool
+	profile tgVerifiedProfile
+	photoFetched bool
 }
 
 type TelegramBridge struct {
@@ -127,6 +129,8 @@ func (b *TelegramBridge) Wrap(next http.Handler) http.Handler {
 			next.ServeHTTP(w,r)
 		case "/auth/verified","/auth/code":
 			b.verifiedHandoff(w,r)
+		case "/auth/profile-photo":
+			b.verifiedProfilePhoto(w,r)
 		case "/auth/telegram","/auth/start","/auth/callback","/auth/logout":
 			b.serve(w,r)
 		default: next.ServeHTTP(w,r)
@@ -208,45 +212,46 @@ func (b *TelegramBridge) callback(w http.ResponseWriter,r *http.Request) {
 	b.mu.Unlock()
 	code:=r.URL.Query().Get("code")
 	if code==""||len(code)>4096 {tgCookie(w,"",-1);log.Print("telegram_oidc stage=authorization_denied");tgRender(w,tgPageData{Error:"TG02: Telegram ruxsat bermadi yoki tasdiqlash bekor qilindi."});return}
-	phone,err:=b.exchange(r.Context(),code,s.verifier,s.nonce)
+	profile,err:=b.exchange(r.Context(),code,s.verifier,s.nonce)
 	if err!=nil {tgCookie(w,"",-1);log.Print("telegram_oidc stage="+err.Error());tgRender(w,tgPageData{Error:"Telegram tasdiqlanmadi ("+err.Error()+"). Qayta urinib ko‘ring yoki xatolik raqamini administratorga yuboring."});return}
+	phone:=profile.Phone
 	newToken,err:=tgRandom()
 	if err!=nil {http.Error(w,"Try again",503);return}
 	b.mu.Lock();b.cleanup(time.Now())
 	for k,v:=range b.sessions {if v.phone==phone{delete(b.sessions,k)}}
 	if len(b.sessions)>=512 {b.mu.Unlock();http.Error(w,"Try again later",503);return}
-	b.sessions[newToken]=&telegramSession{phone:phone,expires:time.Now().Add(10*time.Minute)}
+	b.sessions[newToken]=&telegramSession{phone:phone,profile:profile,expires:time.Now().Add(10*time.Minute)}
 	b.mu.Unlock()
 	tgCookie(w,newToken,600)
 	http.SetCookie(w,&http.Cookie{Name:messengerPreferenceCookie,Value:"1",Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteLaxMode,MaxAge:30*24*60*60})
 	log.Print("telegram_oidc stage=verified_handoff")
 	http.Redirect(w,r,"/?owpg_verified=1",http.StatusSeeOther)
 }
-func (b *TelegramBridge) exchange(ctx context.Context,code,verifier,nonce string)(string,error) {
+func (b *TelegramBridge) exchange(ctx context.Context,code,verifier,nonce string)(tgVerifiedProfile,error) {
 	form:=url.Values{"grant_type":{"authorization_code"},"code":{code},"redirect_uri":{b.origin+"/auth/callback"},"client_id":{b.id},"code_verifier":{verifier}}
 	req,err:=http.NewRequestWithContext(ctx,http.MethodPost,telegramIssuer+"/token",strings.NewReader(form.Encode()))
-	if err!=nil{return "",errors.New("TG03_request")}
+	if err!=nil{return tgVerifiedProfile{},errors.New("TG03_request")}
 	req.SetBasicAuth(b.id,b.secret);req.Header.Set("Content-Type","application/x-www-form-urlencoded")
 	resp,err:=b.httpClient.Do(req)
-	if err!=nil{return "",errors.New("TG04_token_network")};defer resp.Body.Close()
+	if err!=nil{return tgVerifiedProfile{},errors.New("TG04_token_network")};defer resp.Body.Close()
 	var result struct {IDToken string `json:"id_token"`}
-	if resp.StatusCode!=200 {return "",errors.New("TG05_token_http_"+strconv.Itoa(resp.StatusCode))}
-	if json.NewDecoder(io.LimitReader(resp.Body,65536)).Decode(&result)!=nil||result.IDToken=="" {return "",errors.New("TG06_token_response")}
+	if resp.StatusCode!=200 {return tgVerifiedProfile{},errors.New("TG05_token_http_"+strconv.Itoa(resp.StatusCode))}
+	if json.NewDecoder(io.LimitReader(resp.Body,65536)).Decode(&result)!=nil||result.IDToken=="" {return tgVerifiedProfile{},errors.New("TG06_token_response")}
 	return b.verify(ctx,result.IDToken,nonce)
 }
 type tgJWK struct { Kty, Kid, Alg, Use, N, E string }
-func (b *TelegramBridge) verify(ctx context.Context,token,nonce string)(string,error) {
+func (b *TelegramBridge) verify(ctx context.Context,token,nonce string)(tgVerifiedProfile,error) {
 	bad:=errors.New("TG07_token_format")
-	if len(token)>32768{return "",bad}
-	p:=strings.Split(token,".");if len(p)!=3{return "",bad}
-	h,err:=base64.RawURLEncoding.DecodeString(p[0]);if err!=nil{return "",bad}
+	if len(token)>32768{return tgVerifiedProfile{},bad}
+	p:=strings.Split(token,".");if len(p)!=3{return tgVerifiedProfile{},bad}
+	h,err:=base64.RawURLEncoding.DecodeString(p[0]);if err!=nil{return tgVerifiedProfile{},bad}
 	var header struct {Alg,Kid string; Crit []string}
-	if json.Unmarshal(h,&header)!=nil||header.Alg!="RS256"||header.Kid==""||len(header.Crit)>0{return "",errors.New("TG08_signing_algorithm")}
-	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,telegramIssuer+"/.well-known/jwks.json",nil);if err!=nil{return "",errors.New("TG09_jwks_request")}
-	resp,err:=b.httpClient.Do(req);if err!=nil{return "",errors.New("TG10_jwks_network")};defer resp.Body.Close()
+	if json.Unmarshal(h,&header)!=nil||header.Alg!="RS256"||header.Kid==""||len(header.Crit)>0{return tgVerifiedProfile{},errors.New("TG08_signing_algorithm")}
+	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,telegramIssuer+"/.well-known/jwks.json",nil);if err!=nil{return tgVerifiedProfile{},errors.New("TG09_jwks_request")}
+	resp,err:=b.httpClient.Do(req);if err!=nil{return tgVerifiedProfile{},errors.New("TG10_jwks_network")};defer resp.Body.Close()
 	var set struct {Keys []tgJWK `json:"keys"`}
-	if resp.StatusCode!=200||json.NewDecoder(io.LimitReader(resp.Body,262144)).Decode(&set)!=nil{return "",errors.New("TG11_jwks_response")}
-	signature,err:=base64.RawURLEncoding.DecodeString(p[2]);if err!=nil{return "",bad}
+	if resp.StatusCode!=200||json.NewDecoder(io.LimitReader(resp.Body,262144)).Decode(&set)!=nil{return tgVerifiedProfile{},errors.New("TG11_jwks_response")}
+	signature,err:=base64.RawURLEncoding.DecodeString(p[2]);if err!=nil{return tgVerifiedProfile{},bad}
 	digest:=sha256.Sum256([]byte(p[0]+"."+p[1]))
 	verified:=false
 	for _,k:=range set.Keys {
@@ -259,8 +264,8 @@ func (b *TelegramBridge) verify(ctx context.Context,token,nonce string)(string,e
 		if pub.N.BitLen()<2048||pub.N.BitLen()>8192{continue}
 		if rsa.VerifyPKCS1v15(&pub,crypto.SHA256,digest[:],signature)==nil{verified=true;break}
 	}
-	if !verified{return "",errors.New("TG12_signature")}
-	payload,err:=base64.RawURLEncoding.DecodeString(p[1]);if err!=nil{return "",bad}
+	if !verified{return tgVerifiedProfile{},errors.New("TG12_signature")}
+	payload,err:=base64.RawURLEncoding.DecodeString(p[1]);if err!=nil{return tgVerifiedProfile{},bad}
 	var claims struct {
 		Iss string `json:"iss"`
 		Aud json.RawMessage `json:"aud"`
@@ -270,20 +275,27 @@ func (b *TelegramBridge) verify(ctx context.Context,token,nonce string)(string,e
 		Nonce string `json:"nonce"`
 		Phone string `json:"phone_number"`
 		PhoneVerified bool `json:"phone_number_verified"`
+		Name string `json:"name"`
+		GivenName string `json:"given_name"`
+		FamilyName string `json:"family_name"`
+		Username string `json:"preferred_username"`
+		Picture string `json:"picture"`
 	}
-	if json.Unmarshal(payload,&claims)!=nil{return "",bad}
+	if json.Unmarshal(payload,&claims)!=nil{return tgVerifiedProfile{},bad}
 	var aud string
 	if json.Unmarshal(claims.Aud,&aud)!=nil {
-		var a []string;if json.Unmarshal(claims.Aud,&a)!=nil||len(a)!=1{return "",bad};aud=a[0]
+		var a []string;if json.Unmarshal(claims.Aud,&a)!=nil||len(a)!=1{return tgVerifiedProfile{},bad};aud=a[0]
 	}
 	now:=time.Now().Unix()
-	if claims.Iss!=telegramIssuer||aud!=b.id||claims.Sub==""||claims.Exp<=now||claims.Iat<=0||claims.Iat>now+60||claims.Iat<now-600{return "",errors.New("TG13_token_claims")}
-	if !tgEqual(claims.Nonce,nonce){return "",errors.New("TG14_nonce")}
-	if !claims.PhoneVerified||strings.TrimSpace(claims.Phone)==""{return "",errors.New("TG15_phone_consent")}
+	if claims.Iss!=telegramIssuer||aud!=b.id||claims.Sub==""||claims.Exp<=now||claims.Iat<=0||claims.Iat>now+60||claims.Iat<now-600{return tgVerifiedProfile{},errors.New("TG13_token_claims")}
+	if !tgEqual(claims.Nonce,nonce){return tgVerifiedProfile{},errors.New("TG14_nonce")}
+	if !claims.PhoneVerified||strings.TrimSpace(claims.Phone)==""{return tgVerifiedProfile{},errors.New("TG15_phone_consent")}
 	phone:=domain.NormalizePhone("+"+strings.TrimPrefix(strings.TrimSpace(claims.Phone),"+"))
-	if phone=="" {return "",errors.New("TG16_phone_format")}
+	if phone=="" {return tgVerifiedProfile{},errors.New("TG16_phone_format")}
 	log.Print("telegram_oidc stage=phone_verified")
-	return phone,nil
+	first:=cleanTelegramName(claims.GivenName,70)
+	if first=="" {first=cleanTelegramName(claims.Name,70)}
+	return tgVerifiedProfile{Phone:phone,FirstName:first,LastName:cleanTelegramName(claims.FamilyName,64),Username:cleanTelegramUsername(claims.Username),PictureURL:allowedTelegramPhoto(claims.Picture),Subject:claims.Sub},nil
 }
 
 // Deliver accepts only server-generated OwpenGram login codes. The verified
@@ -340,7 +352,7 @@ func (b *TelegramBridge) verifiedHandoff(w http.ResponseWriter,r *http.Request) 
  }
  if r.URL.Path=="/auth/verified" {
   log.Print("telegram_oidc stage=verified_browser_ready")
-  _=json.NewEncoder(w).Encode(map[string]string{"phone":s.phone})
+  _=json.NewEncoder(w).Encode(map[string]any{"phone":s.phone,"first_name":s.profile.FirstName,"last_name":s.profile.LastName,"username":s.profile.Username,"has_picture":s.profile.PictureURL!=""})
   return
  }
  if domain.NormalizePhone(input.Phone)!=s.phone || !tgEqual(s.loginChallenge,input.Challenge) || s.code=="" || !s.codeExpires.After(now) {
