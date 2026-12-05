@@ -109,9 +109,9 @@ var tgPage = template.Must(template.New("telegram-verify").Parse(
 	<a href="/" target="_blank" rel="noopener noreferrer">Messenjerni ochish</a>
 	{{if .Code}}<p>OwpenGram bir martalik kodi:</p><div class="code">{{.Code}}</div><small>Bu kod faqat OwpenGram uchun. Uni hech kimga yubormang.</small>{{else}}<p>Hozircha kod yo‘q. Messenjerda kod so‘raganingizdan keyin sahifani yangilang.</p>{{end}}
 	<a class="secondary" href="/auth/telegram">Kodni tekshirish</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
-	{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
+	{{else if .Authorization}}<p>Telegram’ning rasmiy autentifikatsiya sahifasiga o‘ting. Telefon raqamingizni ulashishga rozilik bering.</p><form method="get" action="https://oauth.telegram.org/auth">{{range $key, $values := .Authorization}}{{range $values}}<input type="hidden" name="{{$key}}" value="{{.}}">{{end}}{{end}}<button type="submit">Telegram rasmiy sahifasiga o‘tish</button></form><small>Qaytish manzili: {{.RedirectURI}}</small><a class="secondary" href="/auth/telegram">Orqaga</a>{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
 	</main></body></html>`))
-type tgPageData struct { Phone, Code, Error string }
+type tgPageData struct { Phone, Code, Error string; Authorization url.Values; RedirectURI string }
 func tgRender(w http.ResponseWriter, data tgPageData) {
 	w.Header().Set("Content-Type","text/html; charset=utf-8")
 	_ = tgPage.Execute(w,data)
@@ -122,7 +122,7 @@ func (b *TelegramBridge) serve(w http.ResponseWriter,r *http.Request) {
 	w.Header().Set("Referrer-Policy","no-referrer")
 	w.Header().Set("X-Content-Type-Options","nosniff")
 	w.Header().Set("X-Frame-Options","DENY")
-	w.Header().Set("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://oauth.telegram.org; base-uri 'none'; frame-ancestors 'none'")
 	if r.URL.Path=="/auth/logout" {
 		if r.Method!=http.MethodPost || r.Header.Get("Origin")!=b.origin {http.Error(w,"Forbidden",403);return}
 		b.mu.Lock();delete(b.sessions,tgToken(r));b.mu.Unlock()
@@ -145,6 +145,7 @@ func (b *TelegramBridge) serve(w http.ResponseWriter,r *http.Request) {
 	}
 }
 func (b *TelegramBridge) start(w http.ResponseWriter,r *http.Request) {
+	if id,err:=strconv.ParseUint(b.id,10,64);err!=nil||id==0 {log.Print("telegram_oidc stage=invalid_client_id");tgRender(w,tgPageData{Error:"TG17: Telegram Client ID faqat raqamlardan iborat bo‘lishi kerak."});return}
 	token,e1:=tgRandom();state,e2:=tgRandom();verifier,e3:=tgRandom();nonce,e4:=tgRandom()
 	if e1!=nil||e2!=nil||e3!=nil||e4!=nil {http.Error(w,"Try again",503);return}
 	b.mu.Lock()
@@ -156,8 +157,8 @@ func (b *TelegramBridge) start(w http.ResponseWriter,r *http.Request) {
 	tgCookie(w,token,int(telegramTTL.Seconds()))
 	hash:=sha256.Sum256([]byte(verifier))
 	q:=url.Values{"client_id":{b.id},"redirect_uri":{b.origin+"/auth/callback"},"response_type":{"code"},"scope":{"openid profile phone"},"state":{state},"nonce":{nonce},"code_challenge":{base64.RawURLEncoding.EncodeToString(hash[:])},"code_challenge_method":{"S256"}}
-	log.Print("telegram_oidc stage=authorization_started")
-	http.Redirect(w,r,telegramIssuer+"/auth?"+q.Encode(),http.StatusSeeOther)
+	log.Print("telegram_oidc stage=authorization_form_ready callback="+b.origin+"/auth/callback")
+	tgRender(w,tgPageData{Authorization:q,RedirectURI:q.Get("redirect_uri")})
 }
 func (b *TelegramBridge) callback(w http.ResponseWriter,r *http.Request) {
 	token:=tgToken(r)
