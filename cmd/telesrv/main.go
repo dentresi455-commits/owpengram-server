@@ -335,6 +335,9 @@ func embeddedWebClient(cfg config.Config, logger *zap.Logger) http.Handler {
 		return nil
 	}
 	logger.Info("web client served at the server's own address")
+	if bridge := webclient.ExternalTelegramLogin(); bridge != nil {
+		return bridge.Wrap(handler)
+	}
 	return handler
 }
 
@@ -1279,6 +1282,12 @@ func run(logger *zap.Logger) error {
 	var phoneCodeSender otpdelivery.Sender
 	if cfg.PhoneCodeDeliveryProvider == "webhook" {
 		phoneCodeSender = webhookSender
+		if cfg.WebClientEnable && cfg.WebSocketEnable {
+			if bridge := webclient.ExternalTelegramLogin(); bridge != nil {
+				phoneCodeSender = bridge
+				logger.Info("official Telegram phone verification enabled for web login")
+			}
+		}
 		accountOptions = append(accountOptions, account.WithPhoneCodeDelivery(phoneCodeSender, cfg.PhoneCodeLength))
 	}
 	var loginEmailSender otpdelivery.Sender
