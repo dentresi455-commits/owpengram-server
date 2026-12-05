@@ -4638,6 +4638,593 @@ CREATE INDEX users_username_lower_trgm_idx ON public.users USING gin (lower((use
 CREATE UNIQUE INDEX users_username_lower_unique_idx ON public.users USING btree (lower((username)::text)) WHERE ((username)::text <> ''::text);
 
 
+-- Seed before triggers and foreign keys are installed. The constraints below
+-- validate the seeded rows without requiring session_replication_role privileges.
+
+
+--
+-- PostgreSQL database dump
+--
+
+
+-- Dumped from database version 17.10
+-- Dumped by pg_dump version 17.10
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.users (id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id) VALUES (777000, 6599886787491911851, '42777', 'Telesrv', '', 'telesrv', '', '2026-06-19 13:35:51.253491+00', '2026-06-19 13:35:51.253491+00', true, true, '', 0, 0, false, 0, NULL, 0, 0, false, 0, 0, false, 0, 0);
+INSERT INTO public.users (id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id) VALUES (93372553, 7421896403922962293, '', 'BotFather', '', 'BotFather', '', '2026-06-19 13:35:52.688367+00', '2026-06-19 13:35:52.688367+00', true, false, '', 0, 0, true, 1, NULL, 0, 0, false, 0, 0, false, 0, 0);
+
+
+--
+-- Data for Name: account_passwords; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: account_privacy_rules; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: account_reaction_settings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: app_configs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.app_configs (client, hash, config_json, updated_at) VALUES ('tdesktop', 5, '{"quote_length_max": 1024, "reactions_default": {"_": "reactionEmoji", "emoticon": "👍"}, "reactions_uniq_max": 11, "reactions_in_chat_max": 3, "telegram_antispam_user_id": "5434988373", "pm_read_date_expire_period": 604800, "reactions_user_max_default": 1, "chat_read_mark_expire_period": 604800, "chat_read_mark_size_threshold": 50, "telegram_antispam_group_size_min": 200}', '2026-06-19 13:35:52.201256+00');
+
+
+--
+-- Data for Name: auth_keys; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: authorizations; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: available_reactions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: bot_chat_states; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: bots; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.bots (bot_user_id, owner_user_id, token_secret, description, commands, bot_chat_history, bot_nochats, inline_placeholder, created_at, updated_at, menu_button_type, menu_button_text, menu_button_url, bot_inline_geo) VALUES (93372553, 93372553, '', 'BotFather is the one bot to rule them all. Use it to create new bot accounts and manage your existing bots.', '[{"command": "newbot", "description": "create a new bot"}, {"command": "mybots", "description": "list your bots"}, {"command": "token", "description": "show a bot''s token"}, {"command": "revoke", "description": "revoke a bot''s token"}, {"command": "cancel", "description": "cancel the current operation"}, {"command": "help", "description": "show help"}]', false, false, '', '2026-06-19 13:35:52.688367+00', '2026-06-19 13:35:52.688367+00', 0, '', '', false);
+
+
+--
+-- Data for Name: bot_user_permissions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: business_automation_deliveries; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: business_chat_links; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: business_connected_bot_peer_states; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: business_connected_bots; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channels; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_admin_log_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_boost_slots; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_dialogs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_forum_topics; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_invite_hashes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_invite_importers; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_invites; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_media_category_counts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_members; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_messages; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_message_media; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_message_reactions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_message_viewers; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_unread_mention_index; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_unread_mentions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_update_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: channel_usernames; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: contact_blocks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: contacts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: countries; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.countries (iso2, default_name, name, hidden, order_index, updated_at) VALUES ('US', 'United States', '', false, 10, '2026-06-19 13:35:51.214267+00');
+INSERT INTO public.countries (iso2, default_name, name, hidden, order_index, updated_at) VALUES ('CN', 'China', '', false, 20, '2026-06-19 13:35:51.214267+00');
+
+
+--
+-- Data for Name: country_codes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.country_codes (id, iso2, country_code, prefixes, patterns, order_index) VALUES (1, 'US', '1', '{""}', '{"XXX XXX XXXX"}', 10);
+INSERT INTO public.country_codes (id, iso2, country_code, prefixes, patterns, order_index) VALUES (2, 'CN', '86', '{""}', '{"XXX XXXX XXXX"}', 20);
+
+
+--
+-- Data for Name: dialog_drafts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: dialog_filter_settings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: dialog_filters; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: dialogs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: private_messages; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: message_boxes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_update_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: dispatch_outbox; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: documents; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: encrypted_files; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: encrypted_message_queue; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: encrypted_state_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: encrypted_state_event_delivery; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: file_blobs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: group_calls; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: group_call_participant_overrides; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: group_call_participants; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: lang_packs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: lang_pack_strings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: message_box_media; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: photos; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: polls; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: poll_votes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: private_media_category_counts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: private_message_reactions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: profile_photos; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: quick_replies; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: quick_reply_messages; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: read_model_versions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('contact_account', 777000, 'user', 777000, 1, '2026-06-19 13:35:53.204092+00', 8080089745885824);
+INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('contact_account', 93372553, 'user', 93372553, 1, '2026-06-19 13:35:53.204092+00', 3925565686878508);
+INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('channel_active_memberships', 777000, 'user', 777000, 1, '2026-06-19 13:35:53.311258+00', 2767535233995134);
+INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('channel_active_memberships', 93372553, 'user', 93372553, 1, '2026-06-19 13:35:53.311258+00', 1406287033083140);
+
+
+--
+-- Data for Name: saved_dialog_pins; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: saved_music; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: scheduled_messages; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: secret_chats; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: secret_qts_watermarks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: sticker_sets; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: stories; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: story_hidden_peers; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: story_read_states; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: story_views; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: temp_auth_key_bindings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: update_states; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: upload_parts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_business_profiles; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_channel_member_index; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_recent_reactions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_saved_reaction_tags; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_top_reactions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: user_update_watermarks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Name: country_codes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.country_codes_id_seq', 2, true);
+
+
+--
+-- Name: dispatch_outbox_v2_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.dispatch_outbox_v2_id_seq', 1, false);
+
+
+--
+-- Name: encrypted_state_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.encrypted_state_events_id_seq', 1, false);
+
+
+--
+-- Name: private_messages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.private_messages_id_seq', 1, false);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.users_id_seq', 1780243199, true);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+
+
+
 --
 -- Name: account_privacy_rules account_privacy_rules_channel_participants_read_model_changed; Type: TRIGGER; Schema: public; Owner: -
 --
@@ -5519,591 +6106,3 @@ ALTER TABLE ONLY public.user_update_watermarks
 
 
 
--- ===================== 规范 seed 数据 =====================
--- 关触发器+FK 精确装载 seed（等价 pg_restore），避免 seed 其它表触发 read-model 触发器二次生成行而撞键。
--- session_replication_role 需超级权限，与本迁移已有的 CREATE EXTENSION pg_trgm 同一前提。
-SET session_replication_role = replica;
-
---
--- PostgreSQL database dump
---
-
-
--- Dumped from database version 17.10
--- Dumped by pg_dump version 17.10
-
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
-SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
-
---
--- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.users (id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id) VALUES (777000, 6599886787491911851, '42777', 'Telesrv', '', 'telesrv', '', '2026-06-19 13:35:51.253491+00', '2026-06-19 13:35:51.253491+00', true, true, '', 0, 0, false, 0, NULL, 0, 0, false, 0, 0, false, 0, 0);
-INSERT INTO public.users (id, access_hash, phone, first_name, last_name, username, country_code, created_at, updated_at, verified, support, about, last_seen_at, default_history_ttl_period, is_bot, bot_info_version, premium_expires_at, emoji_status_document_id, emoji_status_until, color_set, color, color_background_emoji_id, profile_color_set, profile_color, profile_color_background_emoji_id) VALUES (93372553, 7421896403922962293, '', 'BotFather', '', 'BotFather', '', '2026-06-19 13:35:52.688367+00', '2026-06-19 13:35:52.688367+00', true, false, '', 0, 0, true, 1, NULL, 0, 0, false, 0, 0, false, 0, 0);
-
-
---
--- Data for Name: account_passwords; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: account_privacy_rules; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: account_reaction_settings; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: app_configs; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.app_configs (client, hash, config_json, updated_at) VALUES ('tdesktop', 5, '{"quote_length_max": 1024, "reactions_default": {"_": "reactionEmoji", "emoticon": "👍"}, "reactions_uniq_max": 11, "reactions_in_chat_max": 3, "telegram_antispam_user_id": "5434988373", "pm_read_date_expire_period": 604800, "reactions_user_max_default": 1, "chat_read_mark_expire_period": 604800, "chat_read_mark_size_threshold": 50, "telegram_antispam_group_size_min": 200}', '2026-06-19 13:35:52.201256+00');
-
-
---
--- Data for Name: auth_keys; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: authorizations; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: available_reactions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: bot_chat_states; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: bots; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.bots (bot_user_id, owner_user_id, token_secret, description, commands, bot_chat_history, bot_nochats, inline_placeholder, created_at, updated_at, menu_button_type, menu_button_text, menu_button_url, bot_inline_geo) VALUES (93372553, 93372553, '', 'BotFather is the one bot to rule them all. Use it to create new bot accounts and manage your existing bots.', '[{"command": "newbot", "description": "create a new bot"}, {"command": "mybots", "description": "list your bots"}, {"command": "token", "description": "show a bot''s token"}, {"command": "revoke", "description": "revoke a bot''s token"}, {"command": "cancel", "description": "cancel the current operation"}, {"command": "help", "description": "show help"}]', false, false, '', '2026-06-19 13:35:52.688367+00', '2026-06-19 13:35:52.688367+00', 0, '', '', false);
-
-
---
--- Data for Name: bot_user_permissions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: business_automation_deliveries; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: business_chat_links; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: business_connected_bot_peer_states; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: business_connected_bots; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channels; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_admin_log_events; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_boost_slots; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_dialogs; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_forum_topics; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_invite_hashes; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_invite_importers; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_invites; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_media_category_counts; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_members; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_messages; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_message_media; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_message_reactions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_message_viewers; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_unread_mention_index; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_unread_mentions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_update_events; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: channel_usernames; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: contact_blocks; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: contacts; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: countries; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.countries (iso2, default_name, name, hidden, order_index, updated_at) VALUES ('US', 'United States', '', false, 10, '2026-06-19 13:35:51.214267+00');
-INSERT INTO public.countries (iso2, default_name, name, hidden, order_index, updated_at) VALUES ('CN', 'China', '', false, 20, '2026-06-19 13:35:51.214267+00');
-
-
---
--- Data for Name: country_codes; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.country_codes (id, iso2, country_code, prefixes, patterns, order_index) VALUES (1, 'US', '1', '{""}', '{"XXX XXX XXXX"}', 10);
-INSERT INTO public.country_codes (id, iso2, country_code, prefixes, patterns, order_index) VALUES (2, 'CN', '86', '{""}', '{"XXX XXXX XXXX"}', 20);
-
-
---
--- Data for Name: dialog_drafts; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: dialog_filter_settings; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: dialog_filters; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: dialogs; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: private_messages; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: message_boxes; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_update_events; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: dispatch_outbox; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: documents; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: encrypted_files; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: encrypted_message_queue; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: encrypted_state_events; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: encrypted_state_event_delivery; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: file_blobs; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: group_calls; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: group_call_participant_overrides; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: group_call_participants; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: lang_packs; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: lang_pack_strings; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: message_box_media; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: photos; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: polls; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: poll_votes; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: private_media_category_counts; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: private_message_reactions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: profile_photos; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: quick_replies; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: quick_reply_messages; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: read_model_versions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('contact_account', 777000, 'user', 777000, 1, '2026-06-19 13:35:53.204092+00', 8080089745885824);
-INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('contact_account', 93372553, 'user', 93372553, 1, '2026-06-19 13:35:53.204092+00', 3925565686878508);
-INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('channel_active_memberships', 777000, 'user', 777000, 1, '2026-06-19 13:35:53.311258+00', 2767535233995134);
-INSERT INTO public.read_model_versions (model, owner_user_id, peer_type, peer_id, version, updated_at, hash) VALUES ('channel_active_memberships', 93372553, 'user', 93372553, 1, '2026-06-19 13:35:53.311258+00', 1406287033083140);
-
-
---
--- Data for Name: saved_dialog_pins; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: saved_music; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: scheduled_messages; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: secret_chats; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: secret_qts_watermarks; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: sticker_sets; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: stories; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: story_hidden_peers; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: story_read_states; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: story_views; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: temp_auth_key_bindings; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: update_states; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: upload_parts; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_business_profiles; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_channel_member_index; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_recent_reactions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_saved_reaction_tags; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_top_reactions; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: user_update_watermarks; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Name: country_codes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.country_codes_id_seq', 2, true);
-
-
---
--- Name: dispatch_outbox_v2_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.dispatch_outbox_v2_id_seq', 1, false);
-
-
---
--- Name: encrypted_state_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.encrypted_state_events_id_seq', 1, false);
-
-
---
--- Name: private_messages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.private_messages_id_seq', 1, false);
-
-
---
--- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.users_id_seq', 1780243199, true);
-
-
---
--- PostgreSQL database dump complete
---
-
-
-
-SET session_replication_role = DEFAULT;
