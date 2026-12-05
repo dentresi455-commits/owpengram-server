@@ -42,7 +42,7 @@ func Handler() http.Handler {
 	if !available(root) {
 		return nil
 	}
-	return newHandler(root)
+	return modernIconHandler(newHandler(root), root)
 }
 
 func distRoot() fs.FS {
