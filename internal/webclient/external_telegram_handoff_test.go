@@ -27,7 +27,7 @@ func TestVerifiedHandoffRequiresSessionOriginAndExactChallenge(t *testing.T){
   {"https://example.com","local-challenge",false,401},
   {"https://example.com","wrong-challenge",true,409},
   {"https://example.com","local-challenge",true,200},
-  {"https://example.com","local-challenge",true,409},
+  {"https://example.com","local-challenge",true,401},
  }{
   w:=call(tc.origin,tc.challenge,tc.cookie)
   if w.Code!=tc.status{t.Fatalf("status %d, want %d",w.Code,tc.status)}

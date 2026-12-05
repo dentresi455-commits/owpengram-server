@@ -42,9 +42,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <style>
       #owpg-telegram-entry{display:none}body.has-auth-pages:has(#page-chats[style*="display: none"]) #owpg-telegram-entry{display:block;position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:10;padding:10px 18px;max-width:calc(100% - 32px);box-sizing:border-box;border-radius:24px;background:var(--surface-color,#fff);color:var(--primary-color,#2481cc);text-decoration:none;font:500 14px system-ui,sans-serif;text-align:center;box-shadow:0 2px 12px #0002}
+      #owpg-launch{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#f6f9fc;color:#17212b;font:16px system-ui,sans-serif;padding:24px;box-sizing:border-box}#owpg-launch[hidden]{display:none!important}#owpg-launch .owpg-card{width:min(100%,360px);box-sizing:border-box;text-align:center;background:#fff;border-radius:24px;padding:28px 22px;box-shadow:0 10px 50px #18334f12}#owpg-launch img{width:72px;height:72px;border-radius:20px}#owpg-launch h1{margin:16px 0 10px;font:700 26px system-ui}#owpg-launch p{font:15px/1.6 system-ui;color:#526477}#owpg-launch a{display:block;background:#2481cc;color:white;border-radius:14px;padding:14px;text-decoration:none;margin-top:14px;font-weight:600}#owpg-launch a.secondary{background:#eef3f8;color:#2481cc}#owpg-launch .owpg-spinner{width:22px;height:22px;border:2px solid #c9e3f9;border-top-color:#2481cc;border-radius:50%;margin:20px auto;animation:owpg-spin .8s linear infinite}@keyframes owpg-spin{to{transform:rotate(360deg)}}
     </style>
-    <script type="importmap">{"imports":{"/index-CUxn8QDV.js":"/index-owpg-handoff-v2.js"}}</script>
-    <script type="module" crossorigin src="/index-owpg-handoff-v2.js"></script>
+    <script type="importmap">{"imports":{"/index-CUxn8QDV.js":"/index-owpg-handoff-v3.js"}}</script>
+    <script type="module" crossorigin src="/index-owpg-handoff-v3.js"></script>
     <link rel="modulepreload" crossorigin href="./rolldown-runtime-CdcDxHOQ.js">
     <link rel="modulepreload" crossorigin href="./userAgent-DwpHoeOS.js">
     <link rel="modulepreload" crossorigin href="./app-C0Ra2ymS.js">
@@ -255,6 +256,7 @@
       </div>
     </div>
     <div id="stories-viewer"></div>
-    <a id="owpg-telegram-entry" href="/auth/start">Telegram orqali tasdiqlash</a>
+    <section id="owpg-launch" aria-live="polite"><div class="owpg-card"><img src="/assets/img/owpengram-modern-180.png" alt=""><h1>OwpenGram</h1><div class="owpg-spinner"></div><p id="owpg-launch-status">Ilova yuklanmoqda…</p><a href="/auth/start?force=1">Telegram orqali kirish</a><a class="secondary" href="/?owpg_reload=1">Qayta yuklash</a></div></section>
+    <a id="owpg-telegram-entry" href="/auth/start?force=1">Telegram orqali tasdiqlash</a>
   </body>
 </html>

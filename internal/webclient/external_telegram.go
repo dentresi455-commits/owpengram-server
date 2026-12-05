@@ -39,6 +39,7 @@ type telegramSession struct {
 	state, verifier, nonce string
 	phone, code, deliveryID, loginChallenge string
 	expires, codeExpires time.Time
+	handoffUsed bool
 }
 
 type TelegramBridge struct {
@@ -98,25 +99,29 @@ func (b *TelegramBridge) Wrap(next http.Handler) http.Handler {
 		case "/":
 			// Navigation preference only: this cookie never authorizes an MTProto session.
 			// Do not redirect health probes or subresource requests.
-			if r.Method == http.MethodGet && (r.Header.Get("Sec-Fetch-Mode") == "" || r.Header.Get("Sec-Fetch-Mode") == "navigate") {
+			if r.Method == http.MethodGet && (r.Header.Get("Sec-Fetch-Mode") == "navigate" || (r.Header.Get("Sec-Fetch-Mode") == "" && strings.Contains(r.Header.Get("Accept"),"text/html"))) {
 				if r.URL.Query().Get("open") == "messenger" {
 					http.SetCookie(w,&http.Cookie{Name:messengerPreferenceCookie,Value:"1",Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteLaxMode,MaxAge:30*24*60*60})
 					w.Header().Set("Cache-Control","no-store, private")
 					http.Redirect(w,r,"/",http.StatusSeeOther)
 					return
 				}
+				b.mu.Lock()
+				b.cleanup(time.Now())
+				session:=b.sessions[tgToken(r)]
+				verified:=session!=nil && session.phone!="" && !session.handoffUsed
+				b.mu.Unlock()
+				if verified && r.URL.Query().Get("owpg_verified")!="1" {
+					q:=r.URL.Query();q.Set("owpg_verified","1")
+					w.Header().Set("Cache-Control","no-store, private")
+					http.Redirect(w,r,"/?"+q.Encode(),http.StatusSeeOther)
+					return
+				}
 				pref,err:=r.Cookie(messengerPreferenceCookie)
-				if err!=nil || pref.Value!="1" {
-					b.mu.Lock()
-					b.cleanup(time.Now())
-					session:=b.sessions[tgToken(r)]
-					verified:=session!=nil && session.phone!=""
-					b.mu.Unlock()
-					if !verified {
-						w.Header().Set("Cache-Control","no-store, private")
-						http.Redirect(w,r,"/auth/start",http.StatusSeeOther)
-						return
-					}
+				if !verified && (err!=nil || pref.Value!="1") {
+					w.Header().Set("Cache-Control","no-store, private")
+					http.Redirect(w,r,"/auth/start",http.StatusSeeOther)
+					return
 				}
 			}
 			next.ServeHTTP(w,r)
@@ -132,7 +137,7 @@ var tgPage = template.Must(template.New("telegram-verify").Parse(
 	`<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OwpenGram</title><meta name="application-name" content="OwpenGram"><meta name="theme-color" content="#ffffff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OwpenGram"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/site_apple.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/assets/img/owpengram-modern-180.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/img/owpengram-modern-192.png"><style>
 	body{margin:0;background:#f2f6fa;color:#17212b;font:16px system-ui,sans-serif;display:grid;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);place-items:center}main{box-sizing:border-box;background:white;border-radius:22px;max-width:440px;width:calc(100% - 32px);padding:28px;box-shadow:0 4px 30px #1b2c4412}h1{font-size:24px}p{line-height:1.55}a,button{display:block;box-sizing:border-box;text-align:center;text-decoration:none;background:#2481cc;color:#fff;padding:13px;border:0;border-radius:12px;margin:14px 0;width:100%;font:inherit}a.secondary,button.secondary{background:#eef3f8;color:#2481cc}.code{font:700 32px monospace;letter-spacing:5px;text-align:center;background:#eef3f8;padding:16px;border-radius:12px}small{color:#64748b;line-height:1.5;display:block} </style></head><body><main>
 	<h1>OwpenGram</h1>{{if .Error}}<p>{{.Error}}</p>{{end}}
-	{{if .Phone}}<p>Telegram orqali raqamingiz tasdiqlandi. OwpenGram messenjerida xavfsiz kirish davom etadi.</p><a href="/?open=messenger">Messenjerga qaytish</a><a class="secondary" href="/auth/start">Qayta tasdiqlash</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
+	{{if .Phone}}<p>Telegram orqali raqamingiz tasdiqlandi. OwpenGram messenjerida xavfsiz kirish davom etadi.</p><a href="/?open=messenger">Messenjerga qaytish</a><a class="secondary" href="/auth/start?force=1">Qayta tasdiqlash</a><form method="post" action="/auth/logout"><button class="secondary" type="submit">Tasdiqlash seansini yopish</button></form>
 	{{else if .Authorization}}<p>Telegram’ning rasmiy autentifikatsiya sahifasiga o‘ting. Telefon raqamingizni ulashishga rozilik bering.</p><form method="get" action="https://oauth.telegram.org/auth">{{range $key, $values := .Authorization}}{{range $values}}<input type="hidden" name="{{$key}}" value="{{.}}">{{end}}{{end}}<button type="submit">Telegram rasmiy sahifasiga o‘tish</button></form><small>Qaytish manzili: {{.RedirectURI}}</small><a class="secondary" href="/auth/telegram">Orqaga</a>{{else}}<p>Telefon raqamingizni Telegram’ning rasmiy sahifasida tasdiqlang. SMS uchun to‘lov olinmaydi.</p><a href="/auth/start">Telegram orqali tasdiqlash</a><a class="secondary" href="/auth/start?form=1">Muqobil tasdiqlash usuli</a><a class="secondary" href="/?open=messenger">Messenjerni ochish</a><small>OwpenGram mustaqil xizmat. Telegram parolingiz yoki Telegram akkauntingizning kirish kodini bu yerga kiritmang.</small>{{end}}
 	</main></body></html>`))
 type tgPageData struct { Phone, Code, Error string; Authorization url.Values; RedirectURI string }
@@ -169,6 +174,10 @@ func (b *TelegramBridge) serve(w http.ResponseWriter,r *http.Request) {
 	}
 }
 func (b *TelegramBridge) start(w http.ResponseWriter,r *http.Request) {
+	if r.URL.Query().Get("force")!="1" {
+		b.mu.Lock();b.cleanup(time.Now());s:=b.sessions[tgToken(r)];resume:=s!=nil&&s.phone!=""&&!s.handoffUsed;b.mu.Unlock()
+		if resume {log.Print("telegram_oidc stage=resume_verified");http.Redirect(w,r,"/?owpg_verified=1",http.StatusSeeOther);return}
+	}
 	if id,err:=strconv.ParseUint(b.id,10,64);err!=nil||id==0 {log.Print("telegram_oidc stage=invalid_client_id");tgRender(w,tgPageData{Error:"TG17: Telegram Client ID faqat raqamlardan iborat bo‘lishi kerak."});return}
 	token,e1:=tgRandom();state,e2:=tgRandom();verifier,e3:=tgRandom();nonce,e4:=tgRandom()
 	if e1!=nil||e2!=nil||e3!=nil||e4!=nil {http.Error(w,"Try again",503);return}
@@ -206,9 +215,9 @@ func (b *TelegramBridge) callback(w http.ResponseWriter,r *http.Request) {
 	b.mu.Lock();b.cleanup(time.Now())
 	for k,v:=range b.sessions {if v.phone==phone{delete(b.sessions,k)}}
 	if len(b.sessions)>=512 {b.mu.Unlock();http.Error(w,"Try again later",503);return}
-	b.sessions[newToken]=&telegramSession{phone:phone,expires:time.Now().Add(telegramTTL)}
+	b.sessions[newToken]=&telegramSession{phone:phone,expires:time.Now().Add(10*time.Minute)}
 	b.mu.Unlock()
-	tgCookie(w,newToken,int(telegramTTL.Seconds()))
+	tgCookie(w,newToken,600)
 	http.SetCookie(w,&http.Cookie{Name:messengerPreferenceCookie,Value:"1",Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteLaxMode,MaxAge:30*24*60*60})
 	log.Print("telegram_oidc stage=verified_handoff")
 	http.Redirect(w,r,"/?owpg_verified=1",http.StatusSeeOther)
@@ -288,9 +297,10 @@ func (b *TelegramBridge) Deliver(_ context.Context,r otpdelivery.Request)(otpdel
 	b.mu.Lock();defer b.mu.Unlock()
 	b.cleanup(now)
 	for _,s:=range b.sessions {
-		if s.phone!=phone{continue}
+		if s.phone!=phone||s.handoffUsed{continue}
 		if s.deliveryID!=r.DeliveryID {
 			s.code=r.Code;s.deliveryID=r.DeliveryID;s.loginChallenge=r.LoginChallenge;s.codeExpires=r.ExpiresAt
+			log.Print("telegram_oidc stage=local_code_ready")
 			if s.codeExpires.After(s.expires){s.codeExpires=s.expires}
 		}
 		return otpdelivery.Result{ProviderMessageID:r.DeliveryID},nil
@@ -323,11 +333,13 @@ func (b *TelegramBridge) verifiedHandoff(w http.ResponseWriter,r *http.Request) 
  now:=time.Now()
  b.cleanup(now)
  s:=b.sessions[tgToken(r)]
- if s==nil || s.phone=="" {
+ if s==nil || s.phone=="" || s.handoffUsed {
+  log.Print("telegram_oidc stage=handoff_session_unavailable")
   w.WriteHeader(http.StatusUnauthorized)
   return
  }
  if r.URL.Path=="/auth/verified" {
+  log.Print("telegram_oidc stage=verified_browser_ready")
   _=json.NewEncoder(w).Encode(map[string]string{"phone":s.phone})
   return
  }
@@ -336,6 +348,7 @@ func (b *TelegramBridge) verifiedHandoff(w http.ResponseWriter,r *http.Request) 
   return
  }
  code:=s.code
+ s.handoffUsed=true
  s.code=""
  s.loginChallenge=""
  _=json.NewEncoder(w).Encode(map[string]string{"code":code})
